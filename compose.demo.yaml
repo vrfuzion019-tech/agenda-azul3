@@ -1,0 +1,26 @@
+name: azul-demonstracao
+services:
+  sandbox:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: treino_demo
+      POSTGRES_PASSWORD: demonstracao_local
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres -d treino_demo"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    tmpfs:
+      - /var/lib/postgresql/data
+  demo:
+    build:
+      context: .
+      target: api
+    environment:
+      DEMO: "1"
+      DATABASE_URL: postgresql://postgres:demonstracao_local@sandbox:5432/treino_demo
+    ports:
+      - "127.0.0.1:3000:8100"
+    depends_on:
+      sandbox:
+        condition: service_healthy

@@ -1,0 +1,65 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: agenda
+      POSTGRES_USER: agenda
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?execute setup_env.py}
+    volumes:
+      - dados:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agenda -d agenda"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      target: api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://agenda:${POSTGRES_PASSWORD}@db:5432/agenda
+      ADMIN_HASH: ${ADMIN_HASH:?execute setup_env.py}
+      LOCAL_HTTP: ${LOCAL_HTTP:-0}
+      TELEGRAM_CLIENT_ID: ${TELEGRAM_CLIENT_ID:-}
+      TELEGRAM_CLIENT_SECRET: ${TELEGRAM_CLIENT_SECRET:-}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
+      TG_API_ID: ${TG_API_ID:-}
+      TG_API_HASH: ${TG_API_HASH:-}
+      SESSION_KEY: ${SESSION_KEY:-${VAULT_KEY:-}}
+    ports:
+      - "127.0.0.1:${PORT:-3000}:8100"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8100/api/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    security_opt: ["no-new-privileges:true"]
+
+  worker:
+    build:
+      context: .
+      target: worker
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://agenda:${POSTGRES_PASSWORD}@db:5432/agenda
+      TG_API_ID: ${TG_API_ID:?configure TG_API_ID}
+      TG_API_HASH: ${TG_API_HASH:?configure TG_API_HASH}
+      SESSION_KEY: ${SESSION_KEY:-${VAULT_KEY:?configure SESSION_KEY}}
+      WORKER_POLL: ${WORKER_POLL:-3}
+      PRECONNECT_MINUTES: ${PRECONNECT_MINUTES:-4}
+      WORKER_MAX: ${WORKER_MAX:-40}
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  dados:
