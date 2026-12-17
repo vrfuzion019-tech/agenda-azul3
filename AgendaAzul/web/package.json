@@ -1,0 +1,19 @@
+{
+  "name": "agenda-azul",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.2.5",
+    "lucide-react": "^0.554.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "vite": "^7.2.0"
+  }
+}
